@@ -1,0 +1,75 @@
+# voice-memo-review 可插拔四插槽配置示例
+# 敏感 API Key 严禁写在本文件中，统一由 `vmr ui` 或 `secrets.json`（权限 0600，按服务 Origin 绑定）隔离管理
+
+output_dir = "~/Documents/VoiceMemoReview"
+default_template_id = "general_review"
+min_duration_sec = 10
+debounce_sec = 12
+analysis_timeout_sec = 900
+
+# 桌面 AI 对话设置（Antigravity / Codex 桌面版 / Claude 桌面版通用）
+model = "gemini-4-neon-high"
+conversation_title = "录音分析"
+rotation = "daily"  # daily（默认，每天一个对话窗口，如 12-02-2026 录音分析） | per_recording | weekly | single
+
+# 插槽 1：音频输入源（首次安装默认关闭，待确认录音来源后再开启）
+[sources]
+voice_memos_enabled = false
+recordings_dir = "~/Library/Group Containers/group.com.apple.VoiceMemos.shared/Recordings"
+drop_folder_enabled = false
+drop_folder_dir = "~/Desktop/录音自动分析投放箱"
+drop_folder_archive_done = false
+
+# 插槽 2：本地预处理
+[preprocessor]
+mode = "fluidaudio"   # fluidaudio（本地 Core ML 声纹切段，需 Apple Silicon macOS 14+） | none（关闭声纹，均匀切块）
+uniform_chunk_sec = 600
+
+# 插槽 3：可插拔转写引擎
+[transcriber]
+provider = "antigravity-flash"  # antigravity-flash | gemini-api | openai-compatible-asr | command-asr
+# 最推荐：开启 Antigravity CLI (agy) 后台独立听写（桌面零占用、高并发速度快、可自由搭配任意桌面 AI 分析）
+# use_agy_cli = true
+# agy_model = "Gemini 4 Neon (Medium)"
+# allow_unattended_permissions = true
+# gemini-api 示例：
+# base_url = "https://generativelanguage.googleapis.com/v1beta"
+# model = "gemini-2.5-flash"
+# openai-compatible-asr 示例（兼容 OpenAI / Groq / SiliconFlow / 本地服务）：
+# base_url = "https://api.openai.com/v1"
+# model = "whisper-1"
+# command-asr 示例（stdout 输出 {"segments": [{"start": 0.0, "end": 3.2, "text": "..."}]} JSON 或纯文本）：
+# mode = "full_audio"
+# command = ["whisper-cli", "-m", "ggml-large-v3.bin", "-f", "{audio}", "-oj"]
+
+# 插槽 4：后台自动分析引擎（MCP 对话内始终由当前宿主 AI 分析）
+[analyzer]
+auto_provider = "antigravity-agentapi"  # antigravity-agentapi | codex-cli | claude-cli | workbuddy-poller | workbuddy-desktop | openai-compatible-llm | gemini-llm | none
+# 桌面版（Codex / Claude / WorkBuddy，免 API Key，自动直连桌面 App 内置本体，分析后默认自动打开桌面对话）：
+# model = ""
+# open_desktop_chat = true
+# openai-compatible-llm 示例（兼容 DeepSeek / OpenAI / Kimi / 通义 / Ollama）：
+# base_url = "https://api.deepseek.com/v1"
+# model = "deepseek-chat"
+# gemini-llm 示例：
+# base_url = "https://generativelanguage.googleapis.com/v1beta"
+# model = "gemini-2.5-pro"
+
+[v2]
+pad_before_sec = 0.25
+pad_after_sec = 0.15
+batch_max_segments = 12
+batch_max_speech_sec = 90
+mp3_bitrate = "32k"
+max_concurrency = 25
+agent_timeout_sec = 180
+stagger_sec = 0.25
+max_turns_per_worker = 8
+worker_pool_size = 0
+worker_model = "flash"  # flash（默认） | flash_lite | pro | inherit
+
+[update]
+repo = "shane1124/voice-memo-review"
+
+[ui]
+port = 18765
